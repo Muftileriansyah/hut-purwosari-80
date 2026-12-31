@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twibbon Hari Jadi Kalurahan Purwosari ke-80</title>
+<meta name="description" content="Buat twibbon Hari Jadi Kalurahan Purwosari ke-80.">
+<style>
+  :root { --bg:#f4f5f7; --card:#fff; --text:#1c2330; --muted:#667085; --line:#e4e7ec; --accent:#1b7a4a; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#10131a; --card:#1a1f29; --text:#eef0f4; --muted:#9aa3b2; --line:#2c3340; --accent:#2a9461; }
+  }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:480px; margin:0 auto; padding:24px 16px 40px; }
+  h1 { margin:0 0 4px; font-size:1.35rem; line-height:1.3; text-wrap:balance; text-align:center; }
+  .sub { margin:0 0 20px; color:var(--muted); text-align:center; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:16px; }
+  canvas { display:block; width:100%; height:auto; border-radius:8px; cursor:pointer;
+           background:#d5ded9; }
+  canvas.has-photo { cursor:grab; touch-action:none; }
+  canvas.has-photo:active { cursor:grabbing; }
+  .hint { margin:8px 0 0; font-size:.85rem; color:var(--muted); text-align:center; }
+  label.slider { display:grid; grid-template-columns:64px 1fr; align-items:center; gap:8px; margin-top:12px; font-size:.9rem; }
+  input[type=range] { width:100%; accent-color:var(--accent); }
+  .row { display:flex; gap:8px; margin-top:12px; }
+  button, .btn { flex:1; display:block; border:1px solid var(--line); border-radius:10px; padding:12px; background:transparent;
+                 color:inherit; font:inherit; font-weight:600; text-align:center; cursor:pointer; }
+  .primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  input[type=file] { position:absolute; width:1px; height:1px; opacity:0; }
+  input[type=file]:focus-visible + .btn, button:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  #result img { display:block; width:100%; height:auto; border-radius:8px; }
+  textarea { width:100%; min-height:320px; border:1px solid var(--line); border-radius:10px; padding:10px; background:transparent; color:inherit; font:inherit; font-size:.9rem; resize:vertical; }
+  #status { min-height:1.5em; margin:8px 0 0; font-size:.9rem; text-align:center; color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title"></h1>
+  <p class="sub" id="subtitle"></p>
+
+  <div class="card">
+    <canvas id="canvas" width="1500" height="2000" aria-label="Pratinjau twibbon"></canvas>
+    <p class="hint" id="hint">Ketuk gambar atau tombol di bawah untuk memilih foto</p>
+
+    <div id="controls" hidden>
+      <label class="slider">Perbesar <input type="range" id="zoom" min="-100" max="200" value="0"></label>
+      <label class="slider">Putar <input type="range" id="rotate" min="-180" max="180" value="0"></label>
+    </div>
+
+    <div class="row">
+      <input type="file" id="photoInput" accept="image/*">
+      <label class="btn primary" for="photoInput" id="photoLabel">Pilih Foto</label>
+      <button type="button" id="reset" hidden>Atur Ulang</button>
+    </div>
+    <p id="sendNotice" class="hint" hidden>Dengan menekan Unduh atau Bagikan, hasil foto Anda juga dikirim dan disimpan oleh panitia Kalurahan Purwosari.</p>
+    <div class="row">
+      <button type="button" class="primary" id="download" disabled>Unduh</button>
+      <button type="button" id="share" hidden disabled>Bagikan</button>
+    </div>
+    <p id="status" role="status"></p>
+    <p id="sendStatus" class="hint" role="status"></p>
+  </div>
+
+  <div class="card" id="result" hidden>
+    <img id="resultImg" alt="Hasil twibbon">
+    <p class="hint"><strong>Unggah hasilnya</strong> ke Instagram atau Facebook, tandai @kalurahan_purwosari.kp dan pakai #HariJadiPurwosari80.</p>
+    <p class="hint">Kalau unduhan tidak jalan, tekan dan tahan gambar ini lalu pilih Simpan, atau buka halaman ini di Chrome / Safari.</p>
+  </div>
+
+  <div class="card" id="captionCard" hidden>
+    <textarea id="caption" aria-label="Caption"></textarea>
+    <div class="row"><button type="button" id="copy">Salin Caption</button></div>
+  </div>
+
+  <p class="hint" id="privacy">Foto diproses di perangkat Anda dan tidak diunggah ke server mana pun. Yang dicatat hanya jumlah pemakaian.</p>
+</main>
+
+<script src="config.js"></script>
+<script>
+// ===== UBAH BAGIAN INI SESUAI ACARA ANDA =====
+const CONFIG = {
+  judul: 'Twibbon Hari Jadi Kalurahan Purwosari ke-80',
+  subjudul: 'Pasang fotomu, atur posisinya, lalu unduh.',
+  bingkai: 'twibbon.webp',         // PNG/WebP dengan area foto transparan
+  namaHasil: 'twibbon-purwosari-80.jpg',
+  // {link} otomatis diganti alamat situs; kosongkan ('') untuk menyembunyikan kotak caption
+  caption: `🎉 Sugeng Ambal Warsa, Kalurahan Purwosari! 🌿
+
+80 tahun melangkah bersama (1947–2027), tumbuh lewat gotong royong dan dirawat dengan rasa cinta. 💚
+
+Saya bangga menjadi bagian dari Purwosari!
+Mari terus berkarya, jaga kerukunan, dan bawa Purwosari makin maju.
+
+✨ Satu Karya, Satu Rasa, Satu Hati, Purwosari Berseri ✨
+
+🏷️ Unggah hasilnya dan tandai @kalurahan_purwosari.kp ya!
+📸 Yuk, pasang twibbonmu juga: {link}
+
+#HariJadiPurwosari80 #PurwosariBerseri #KalurahanPurwosari #KulonProgo`
+};
+// =============================================
+
+const $ = id => document.getElementById(id);
+const canvas = $('canvas');
+const ctx = canvas.getContext('2d');
+let frame = null, photo = null;
+const view = { x: 0, y: 0, zoom: 1, angle: 0 };
+const pointers = new Map();
+let sent = false;   // hasil yang sedang tampil sudah dikirim ke panitia?
+
+if (window.STATS_URL) {
+  $('sendNotice').hidden = false;
+  $('privacy').textContent = 'Hasil foto yang diunduh atau dibagikan disimpan di Google Drive panitia.';
+}
+
+document.title = $('title').textContent = CONFIG.judul;
+$('subtitle').textContent = CONFIG.subjudul;
+if (CONFIG.caption) { $('captionCard').hidden = false; $('caption').value = CONFIG.caption.replace('{link}', location.origin + location.pathname); }
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+// Skala agar foto menutupi seluruh bidang
+const coverScale = () => Math.max(canvas.width / photo.naturalWidth, canvas.height / photo.naturalHeight);
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (photo) {
+    ctx.fillStyle = '#fff';   // JPG tidak punya transparansi
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const s = coverScale() * view.zoom;
+    ctx.save();
+    ctx.translate(canvas.width / 2 + view.x, canvas.height / 2 + view.y);
+    ctx.rotate(view.angle);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(photo, -photo.naturalWidth * s / 2, -photo.naturalHeight * s / 2,
+                  photo.naturalWidth * s, photo.naturalHeight * s);
+    ctx.restore();
+  }
+  if (frame) ctx.drawImage(frame, 0, 0, canvas.width, canvas.height);
+  $('result').hidden = true;   // hasil lama tidak berlaku lagi
+  sent = false;
+}
+
+function updateButtons() {
+  $('download').disabled = $('share').disabled = !(photo && frame);
+}
+
+function setFrame(img) {
+  const k = Math.min(1, 4096 / Math.max(img.naturalWidth, img.naturalHeight));
+  canvas.width = Math.round(img.naturalWidth * k);
+  canvas.height = Math.round(img.naturalHeight * k);
+  frame = img;
+  updateButtons();
+  reset();
+}
+
+function reset() {
+  Object.assign(view, { x: 0, y: 0, zoom: 1, angle: 0 });
+  $('zoom').value = 0;
+  $('rotate').value = 0;
+  draw();
+}
+
+// Slider -100..200 -> zoom 0.5x..4x
+function setZoom(z) {
+  view.zoom = Math.min(4, Math.max(0.5, z));
+  $('zoom').value = Math.round(Math.log2(view.zoom) * 100);
+  draw();
+}
+
+$('photoInput').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  try {
+    photo = await loadImage(url);
+    $('status').textContent = '';
+    canvas.classList.add('has-photo');
+    $('controls').hidden = $('reset').hidden = false;
+    updateButtons();
+    $('photoLabel').textContent = 'Ganti Foto';
+    $('photoLabel').classList.remove('primary');
+    $('hint').textContent = 'Geser foto untuk mengatur posisi. Cubit atau scroll untuk memperbesar.';
+    reset();
+  } catch {
+    $('status').textContent = 'Foto tidak bisa dibuka. Coba format JPG atau PNG.';
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+});
+
+canvas.addEventListener('click', () => { if (!photo) $('photoInput').click(); });
+$('zoom').addEventListener('input', e => setZoom(2 ** (e.target.value / 100)));
+$('rotate').addEventListener('input', e => { view.angle = e.target.value * Math.PI / 180; draw(); });
+$('reset').addEventListener('click', reset);
+
+// Geser (satu jari / mouse) dan cubit (dua jari)
+canvas.addEventListener('pointerdown', e => {
+  if (!photo) return;
+  canvas.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+});
+canvas.addEventListener('pointermove', e => {
+  const prev = pointers.get(e.pointerId);
+  if (!prev) return;
+  const next = { x: e.clientX, y: e.clientY };
+  const k = canvas.width / canvas.getBoundingClientRect().width;
+  if (pointers.size === 1) {
+    view.x += (next.x - prev.x) * k;
+    view.y += (next.y - prev.y) * k;
+    pointers.set(e.pointerId, next);
+    draw();
+  } else if (pointers.size === 2) {
+    const other = [...pointers].find(([id]) => id !== e.pointerId)[1];
+    const before = Math.hypot(prev.x - other.x, prev.y - other.y);
+    const after = Math.hypot(next.x - other.x, next.y - other.y);
+    view.x += (next.x - prev.x) * k / 2;
+    view.y += (next.y - prev.y) * k / 2;
+    pointers.set(e.pointerId, next);
+    if (before > 0) setZoom(view.zoom * after / before);
+  }
+});
+for (const type of ['pointerup', 'pointercancel'])
+  canvas.addEventListener(type, e => pointers.delete(e.pointerId));
+canvas.addEventListener('wheel', e => {
+  if (!photo) return;
+  e.preventDefault();
+  setZoom(view.zoom * Math.exp(-e.deltaY * 0.0015));
+}, { passive: false });
+
+// Catat pemakaian untuk dashboard: hanya ID acak perangkat, tanpa foto atau nama
+let visitorId;
+function getId() {
+  try { visitorId = visitorId || localStorage.getItem('twibbonId'); } catch {}
+  if (!visitorId) {
+    visitorId = 'p-' + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(36).padStart(2, '0')).join('');
+    try { localStorage.setItem('twibbonId', visitorId); } catch {}
+  }
+  return visitorId;
+}
+
+function catat(cara) {
+  if (!window.STATS_URL) return;
+  fetch(window.STATS_URL, { method: 'POST', mode: 'no-cors', keepalive: true,
+    body: JSON.stringify({ aksi: 'catat', id: getId(), cara }) }).catch(() => {});
+}
+
+// Kirim hasil ke Google Drive panitia (diberitahukan di atas tombol Unduh)
+async function kirim() {
+  if (!window.STATS_URL || sent) return;
+  sent = true;
+  $('sendStatus').textContent = 'Mengirim ke panitia... jangan tutup halaman dulu.';
+  try {
+    const foto = canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+    const res = await fetch(window.STATS_URL, { method: 'POST', body: JSON.stringify({ aksi: 'unggah', id: getId(), foto }) });
+    if (!(await res.json()).ok) throw new Error('ditolak');
+    $('sendStatus').textContent = 'Sudah terkirim ke panitia. Terima kasih!';
+  } catch {
+    sent = false;
+    $('sendStatus').textContent = 'Belum terkirim ke panitia. Tekan Unduh lagi untuk mencoba ulang.';
+  }
+}
+
+const toBlob = () => new Promise((resolve, reject) =>
+  canvas.toBlob(b => b ? resolve(b) : reject(new Error('gagal')), 'image/jpeg', 0.93));
+
+$('download').addEventListener('click', async () => {
+  try {
+    const url = URL.createObjectURL(await toBlob());
+    const a = Object.assign(document.createElement('a'), { href: url, download: CONFIG.namaHasil });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    $('resultImg').src = canvas.toDataURL('image/jpeg', 0.93);
+    $('result').hidden = false;
+    $('status').textContent = 'Twibbon siap.';
+    catat('unduh');
+    kirim();
+  } catch {
+    $('status').textContent = location.protocol === 'file:'
+      ? 'Unduh hanya bisa setelah halaman dipasang di Netlify.'
+      : 'Gagal membuat gambar. Coba foto yang lebih kecil.';
+  }
+});
+
+if (navigator.canShare?.({ files: [new File([''], 'a.jpg', { type: 'image/jpeg' })] })) {
+  $('share').hidden = false;
+  $('share').addEventListener('click', async () => {
+    try {
+      const file = new File([await toBlob()], CONFIG.namaHasil, { type: 'image/jpeg' });
+      await navigator.share({ files: [file], text: $('caption').value });
+      catat('bagikan');
+      kirim();
+    } catch (err) {
+      if (err.name !== 'AbortError') $('status').textContent = 'Tidak bisa membagikan. Silakan unduh saja.';
+    }
+  });
+}
+
+$('copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText($('caption').value);
+    $('status').textContent = 'Caption disalin.';
+  } catch {
+    $('caption').select();
+    $('status').textContent = 'Salin teks yang sudah disorot.';
+  }
+});
+
+loadImage(CONFIG.bingkai).then(setFrame, () => {
+  $('status').textContent = 'Bingkai gagal dimuat. Muat ulang halaman.';
+});
+</script>
+</body>
+</html>
