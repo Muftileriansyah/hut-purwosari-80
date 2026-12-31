@@ -2,9 +2,156 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta http-equiv="refresh" content="0; url=https://hut-purwosari-80.netlify.app/dashboard.html">
 <title>Dashboard Twibbon Purwosari</title>
+<style>
+  :root { color-scheme:light; --bg:#f4f5f7; --card:#fff; --text:#1c2330; --muted:#667085; --line:#e4e7ec; --accent:#1b7a4a; }
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme:dark; --bg:#10131a; --card:#1a1f29; --text:#eef0f4; --muted:#9aa3b2; --line:#2c3340; --accent:#2a9461; }
+  }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:640px; margin:0 auto; padding:24px 16px 40px; }
+  h1 { margin:0 0 16px; font-size:1.3rem; }
+  h2 { margin:0 0 12px; font-size:1rem; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:12px; }
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+  .tiles .card { margin:0; }
+  .tiles .hero { grid-column:1 / -1; }
+  .label { color:var(--muted); font-size:.9rem; }
+  .value { font-size:2rem; font-weight:700; line-height:1.2; }
+  .hero .value { font-size:3.2rem; }
+  input, button { font:inherit; color:inherit; border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:transparent; }
+  input { width:100%; margin:8px 0; }
+  button { cursor:pointer; font-weight:600; }
+  .primary { width:100%; background:var(--accent); border-color:var(--accent); color:#fff; }
+  .chart { display:flex; align-items:flex-end; gap:2px; height:180px; border-bottom:1px solid var(--line); }
+  .col { flex:1; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; }
+  .col span { font-size:.75rem; color:var(--muted); }
+  .col i { display:block; width:100%; max-width:24px; background:var(--accent); border-radius:4px 4px 0 0; }
+  .col:hover, .col:focus { background:var(--line); outline:none; }
+  .axis { display:flex; justify-content:space-between; font-size:.8rem; color:var(--muted); margin-top:4px; }
+  #tip { min-height:1.5em; margin:8px 0 0; font-size:.9rem; text-align:center; }
+  table { width:100%; border-collapse:collapse; font-size:.9rem; font-variant-numeric:tabular-nums; }
+  th, td { text-align:right; padding:6px 4px; border-bottom:1px solid var(--line); }
+  th:first-child, td:first-child { text-align:left; }
+  summary { cursor:pointer; font-weight:600; }
+  a { color:var(--accent); font-weight:600; }
+  .muted { color:var(--muted); font-size:.85rem; }
+  #status { min-height:1.5em; }
+</style>
 </head>
-<body><p><a href="https://hut-purwosari-80.netlify.app/dashboard.html">Buka dashboard</a></p></body>
+<body>
+<main>
+  <h1>Dashboard Twibbon Purwosari</h1>
+
+  <form class="card" id="login">
+    <label for="key">Kata sandi</label>
+    <input type="password" id="key" autocomplete="current-password" required>
+    <button class="primary">Lihat Data</button>
+  </form>
+
+  <p id="status" role="status" class="muted"></p>
+
+  <div id="data" hidden>
+    <div class="tiles">
+      <div class="card hero"><div class="label">Orang yang sudah memakai</div><div class="value" id="people"></div></div>
+      <div class="card"><div class="label">Orang hari ini</div><div class="value" id="today"></div></div>
+      <div class="card"><div class="label">Total unduh &amp; bagikan</div><div class="value" id="total"></div></div>
+      <div class="card hero"><div class="label">Foto terkirim ke panitia</div><div class="value" id="photos"></div>
+        <a id="folder" target="_blank" rel="noopener">Buka folder foto di Drive</a></div>
+    </div>
+    <div class="card">
+      <h2>Orang per hari (14 hari terakhir)</h2>
+      <div class="chart" id="chart"></div>
+      <div class="axis"><span id="from"></span><span id="to"></span></div>
+      <p id="tip">Sentuh batang untuk melihat rincian.</p>
+    </div>
+    <details class="card">
+      <summary>Tabel semua tanggal</summary>
+      <table><thead><tr><th>Tanggal</th><th>Orang</th><th>Unduh &amp; bagikan</th></tr></thead><tbody id="rows"></tbody></table>
+    </details>
+    <button type="button" id="refresh">Muat Ulang</button>
+    <p class="muted">"Orang" dihitung per perangkat dan browser, jadi angkanya perkiraan. Data diperbarui tiap 1 menit.</p>
+  </div>
+</main>
+
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const num = n => n.toLocaleString('id-ID');
+const date = t => new Date(t + 'T00:00:00Z').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+let key = '', timer;
+
+function render(d) {
+  const byDate = Object.fromEntries(d.harian.map(h => [h.tanggal, h]));
+  $('people').textContent = num(d.orang);
+  $('total').textContent = num(d.total);
+  $('photos').textContent = num(d.foto);
+  $('folder').href = d.folder;
+  $('today').textContent = num(byDate[d.hariIni]?.orang || 0);
+
+  const days = [];
+  for (let i = 13; i >= 0; i--) {
+    const t = new Date(Date.parse(d.hariIni + 'T00:00:00Z') - i * 864e5).toISOString().slice(0, 10);
+    days.push(byDate[t] || { tanggal: t, orang: 0, total: 0 });
+  }
+  const max = Math.max(1, ...days.map(h => h.orang));
+  $('chart').replaceChildren(...days.map(h => {
+    const col = document.createElement('div');
+    col.className = 'col';
+    col.tabIndex = 0;
+    const text = `${date(h.tanggal)}: ${num(h.orang)} orang, ${num(h.total)} unduh & bagikan`;
+    col.setAttribute('aria-label', text);
+    if (h.orang && h.orang === max) col.append(Object.assign(document.createElement('span'), { textContent: num(h.orang) }));
+    const bar = document.createElement('i');
+    bar.style.height = h.orang ? `max(3px, ${h.orang / max * 85}%)` : '0';
+    col.append(bar);
+    for (const type of ['pointerenter', 'focus', 'click'])
+      col.addEventListener(type, () => $('tip').textContent = text);
+    return col;
+  }));
+  $('from').textContent = date(days[0].tanggal);
+  $('to').textContent = date(days[13].tanggal);
+
+  $('rows').replaceChildren(...[...d.harian].reverse().map(h => {
+    const tr = document.createElement('tr');
+    for (const v of [date(h.tanggal), num(h.orang), num(h.total)]) tr.insertCell().textContent = v;
+    return tr;
+  }));
+}
+
+async function load() {
+  clearTimeout(timer);
+  $('status').textContent = 'Memuat...';
+  try {
+    const res = await fetch(window.STATS_URL, { method: 'POST', body: JSON.stringify({ aksi: 'statistik', kunci: key }) });
+    const d = await res.json();
+    if (!d.ok) {
+      $('status').textContent = d.pesan || 'Data tidak bisa dibaca.';
+      $('data').hidden = true;
+      $('login').hidden = false;
+      return;
+    }
+    render(d);
+    $('data').hidden = false;
+    $('login').hidden = true;
+    $('status').textContent = 'Diperbarui ' + new Date().toLocaleTimeString('id-ID');
+  } catch {
+    $('status').textContent = 'Gagal mengambil data. Periksa koneksi dan STATS_URL di config.js.';
+  }
+  timer = setTimeout(load, 60000);
+}
+
+$('login').addEventListener('submit', e => { e.preventDefault(); key = $('key').value; load(); });
+$('refresh').addEventListener('click', load);
+
+if (!window.STATS_URL) {
+  $('login').hidden = true;
+  $('status').textContent = 'Penghitung belum disambungkan. Isi STATS_URL di config.js.';
+}
+</script>
+</body>
 </html>

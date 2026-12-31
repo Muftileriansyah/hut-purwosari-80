@@ -1,4 +1,3 @@
-// Penghitung pemakaian (fungsi di Netlify). Kosongkan untuk mematikan.
-window.STATS_URL = 'https://hut-purwosari-80.netlify.app/api';
-// Foto warga tidak dikirim ke mana pun
-window.KIRIM_FOTO = false;
+// Tempel "URL aplikasi web" dari Google Apps Script di antara tanda kutip.
+// Selama kosong, website tetap jalan tetapi pemakaian tidak dihitung.
+window.STATS_URL = '';

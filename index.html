@@ -111,7 +111,7 @@ const view = { x: 0, y: 0, zoom: 1, angle: 0 };
 const pointers = new Map();
 let sent = false;   // hasil yang sedang tampil sudah dikirim ke panitia?
 
-if (window.STATS_URL && window.KIRIM_FOTO) {
+if (window.STATS_URL) {
   $('sendNotice').hidden = false;
   $('privacy').textContent = 'Hasil foto yang diunduh atau dibagikan disimpan di Google Drive panitia.';
 }
@@ -256,9 +256,9 @@ function catat(cara) {
     body: JSON.stringify({ aksi: 'catat', id: getId(), cara }) }).catch(() => {});
 }
 
-// Kirim hasil ke panitia, hanya bila KIRIM_FOTO aktif (diberitahukan di atas tombol Unduh)
+// Kirim hasil ke Google Drive panitia (diberitahukan di atas tombol Unduh)
 async function kirim() {
-  if (!window.STATS_URL || !window.KIRIM_FOTO || sent) return;
+  if (!window.STATS_URL || sent) return;
   sent = true;
   $('sendStatus').textContent = 'Mengirim ke panitia... jangan tutup halaman dulu.';
   try {
